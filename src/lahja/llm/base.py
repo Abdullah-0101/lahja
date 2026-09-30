@@ -89,3 +89,6 @@ class LLMClient(ABC):
         tools: Sequence[ToolSpec],
     ) -> AsyncGenerator[LLMEvent, None]:
         """`system[0]` is static and cacheable; later entries may vary per session."""
+
+    async def warm(self, *, system: Sequence[str], tools: Sequence[ToolSpec]) -> None:  # noqa: B027
+        """Optionally prefill the provider's prompt cache before the first turn (default: no-op)."""

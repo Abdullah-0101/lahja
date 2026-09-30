@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy
+      - name: Unit tests
+        run: uv run pytest -q
+
+  eval-regression:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MIN_SUCCESS: "0.85"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: uv sync --frozen
+      # With the API key secret configured, re-run the text-mode evals on main (and on
+      # demand); otherwise gate on the committed report.
+      - name: Run text-mode evals
+        if: env.ANTHROPIC_API_KEY != '' && github.event_name != 'pull_request'
+        run: uv run python -m evals.runner --mode text --out evals/reports/ci
+      - name: Regression gate
+        run: |
+          RESULTS=evals/reports/ci/results.json
+          [ -f "$RESULTS" ] || RESULTS=evals/reports/latest/results.json
+          uv run python -m evals.runner.check --results "$RESULTS" --min-success "$MIN_SUCCESS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: evals/reports/
+          if-no-files-found: ignore

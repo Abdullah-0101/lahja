@@ -10,7 +10,7 @@ from evals.metrics.scoring import grade
 from evals.metrics.wer import wer, word_errors
 from evals.runner.audio_mode import add_noise
 from evals.runner.check import main as check_main
-from evals.runner.report import build_report, write_report
+from evals.runner.report import build_report, update_readme, write_report
 from evals.runner.scenario import Scenario, load_scenarios
 from evals.runner.text_mode import run_text
 from evals.runner.world import HORIZON_DAYS, build_world
@@ -175,6 +175,16 @@ async def test_text_runner_report_and_gate(tmp_path: Path) -> None:
     assert (tmp_path / "chart.png").stat().st_size > 10_000
     saved = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
     assert saved["text"]["by_category"] == {"booking": {"scenarios": 1, "success_rate": 1.0}}
+
+    readme = tmp_path / "README.md"
+    readme.write_text(
+        "intro\n<!-- eval-results:start -->\nold\n<!-- eval-results:end -->\nrest\n",
+        encoding="utf-8",
+    )
+    update_readme(report, readme)
+    updated = readme.read_text(encoding="utf-8")
+    assert "old" not in updated and "| Task success rate | 100.0% | — |" in updated
+    assert updated.startswith("intro\n") and updated.endswith("rest\n")
 
     results = str(tmp_path / "results.json")
     assert check_main(["--results", results, "--min-success", "0.9"]) == 0

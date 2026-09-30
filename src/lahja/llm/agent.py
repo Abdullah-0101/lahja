@@ -93,6 +93,13 @@ class Agent:
         self._system = [STATIC_SYSTEM_PROMPT, session_prompt(now)]
         self._low_confidence = low_confidence
 
+    async def warm(self) -> None:
+        """Pre-warm the model's prompt cache; failures only cost the optimization."""
+        try:
+            await self.llm.warm(system=self._system, tools=TOOL_SPECS)
+        except LLMError as exc:
+            log.info("cache warm-up skipped: %s", exc)
+
     async def respond(self, turn: TurnInput) -> AsyncGenerator[AgentEvent, None]:
         """Stream the agent's reply to one caller turn."""
         signals = [*self.detector.observe(turn.text, turn.confidence), *turn.signals]

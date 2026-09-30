@@ -59,6 +59,7 @@ class VoiceSession:
         self._turn: asyncio.Task[None] | None = None
         self._speaking_until = 0.0
         self._filler_pcm: asyncio.Task[bytes] | None = None
+        self._warmup: asyncio.Task[None] | None = None
         self.barge_in_min_chars = barge_in_min_chars
         self.barge_ins = 0
         # (phrase, playback start, playback end) for the current reply, to know what was heard.
@@ -82,21 +83,19 @@ class VoiceSession:
                 sample_rate=self.sample_rate, phrases=recognition_phrases()
             )
             self._listener = asyncio.create_task(self._listen(self._stream))
+        self._warmup = asyncio.create_task(self.agent.warm())  # runs during the greeting
         if self.tts is not None:
             self._filler_pcm = asyncio.create_task(self._synthesize_all(FILLER))
         self._turn = asyncio.create_task(self._say_greeting())
 
     async def close(self) -> None:
-        for task in (self._turn, self._listener, self._filler_pcm):
-            if task is not None:
-                task.cancel()
+        tasks = [t for t in (self._turn, self._listener, self._filler_pcm, self._warmup) if t]
+        for task in tasks:
+            task.cancel()
         if self._stream is not None:
             with contextlib.suppress(Exception):
                 await self._stream.close()
-        await asyncio.gather(
-            *(t for t in (self._turn, self._listener, self._filler_pcm) if t),
-            return_exceptions=True,
-        )
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     # --- input -----------------------------------------------------------------
 

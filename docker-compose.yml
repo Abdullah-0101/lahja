@@ -1,0 +1,15 @@
+services:
+  lahja:
+    build: .
+    image: lahja:latest
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - lahja-data:/data
+    restart: unless-stopped
+
+volumes:
+  lahja-data:

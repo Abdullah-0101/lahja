@@ -149,6 +149,44 @@ def render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+README_START, README_END = "<!-- eval-results:start -->", "<!-- eval-results:end -->"
+
+
+def readme_table(report: dict[str, Any]) -> str:
+    """The README's headline table, rendered from a report."""
+    text, audio, meta = report["text"], report["audio"], report["meta"]
+    e2e = audio.get("latency_ms", {}).get("e2e_ms", {})
+    latency = f"{_ms(e2e.get('p50'))} / {_ms(e2e.get('p95'))} ms" if e2e else "—"
+    return "\n".join(
+        [
+            f"| Metric | Text mode ({text.get('scenarios', 0)} scenarios) "
+            f"| Audio mode ({audio.get('scenarios', 0)} scenarios) |",
+            "|---|---|---|",
+            f"| Task success rate | {_pct(text.get('success_rate'))} "
+            f"| {_pct(audio.get('success_rate'))} |",
+            f"| Slot accuracy (name, date, time) | {_pct(text.get('slot_accuracy'))} "
+            f"| {_pct(audio.get('slot_accuracy'))} |",
+            f"| Tool-call accuracy | {_pct(text.get('tool_call_accuracy'))} "
+            f"| {_pct(audio.get('tool_call_accuracy'))} |",
+            f"| Word error rate | n/a | {_pct(audio.get('wer'))} |",
+            f"| End-to-end latency p50 / p95 | n/a | {latency} |",
+            "",
+            f"*Run {meta['started']} with `{meta['model']}` (effort {meta['effort']}), "
+            f"STT `{meta['stt']}`, TTS `{meta['tts']}`.*",
+        ]
+    )
+
+
+def update_readme(report: dict[str, Any], readme: Path) -> None:
+    """Replace the table between the eval-results markers in the README."""
+    content = readme.read_text(encoding="utf-8")
+    start, end = content.find(README_START), content.find(README_END)
+    if start == -1 or end == -1:
+        return
+    head = content[: start + len(README_START)]
+    readme.write_text(f"{head}\n{readme_table(report)}\n{content[end:]}", encoding="utf-8")
+
+
 def write_chart(report: dict[str, Any], path: Path) -> None:
     """Two small multiples: success by category, and latency p50/p95 by stage."""
     import matplotlib

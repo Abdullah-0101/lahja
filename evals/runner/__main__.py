@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from evals.runner.audio_mode import CallerVoice, run_audio
-from evals.runner.report import REPORT_DIR, build_report, write_report
+from evals.runner.report import REPORT_DIR, build_report, update_readme, write_report
 from evals.runner.results import ScenarioResult
 from evals.runner.scenario import Scenario, load_scenarios
 from evals.runner.text_mode import run_text
@@ -19,6 +19,7 @@ from lahja.config import get_settings
 from lahja.providers import create_llm, create_stt, create_tts, secret
 
 CALLER_VOICE = "ar-SA-ZariyahNeural"
+README = Path(__file__).resolve().parents[2] / "README.md"
 
 
 async def _run_all(
@@ -106,6 +107,8 @@ async def main(argv: Sequence[str] | None = None) -> int:
     }
     report = build_report(text, audio, meta)
     write_report(report, args.out)
+    if args.out == REPORT_DIR and args.mode == "all" and not (args.only or args.category):
+        update_readme(report, README)
     for mode, summary in (("text", report["text"]), ("audio", report["audio"])):
         if summary:
             rate, count = summary["success_rate"], summary["scenarios"]

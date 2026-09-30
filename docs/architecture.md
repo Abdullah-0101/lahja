@@ -109,7 +109,7 @@ Corrections like "لا، الخميس مو الأربعاء" work naturally beca
 | Stage | Budget | Technique |
 |---|---|---|
 | Endpointing (speech end → STT final) | ~400–600 ms | Azure segmentation silence 500 ms; Deepgram `endpointing=300` |
-| LLM first speakable phrase | ~500–800 ms | `effort: low`, cached system prompt and tools, short-reply style, warm HTTP pool |
+| LLM first speakable phrase | ~500–800 ms | `effort: low`, cached system prompt and tools (pre-warmed with a `max_tokens: 0` request while the greeting plays), short-reply style, warm HTTP pool |
 | TTS first chunk | ~150–300 ms | REST streaming with keep-alive; phrase-level chunking (first phrase ≥ 2 words) |
 | Transport and playback | < 50 ms | 20 ms frames, no client-side buffering beyond one frame |
 

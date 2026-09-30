@@ -49,28 +49,13 @@ class ClaudeLLM(LLMClient):
     ) -> AsyncGenerator[LLMEvent, None]:
         if self._client is None:
             raise LLMError("ANTHROPIC_API_KEY is not set")
-        system_blocks: list[dict[str, Any]] = [
-            {"type": "text", "text": system[0], "cache_control": {"type": "ephemeral"}},
-            *({"type": "text", "text": text} for text in system[1:]),
-        ]
-        # Tool inputs here are tiny, so eager input streaming buys nothing; strict mode
-        # guarantees schema-valid arguments instead.
-        tool_params = [
-            {
-                "name": t.name,
-                "description": t.description,
-                "input_schema": t.input_schema,
-                "strict": True,
-            }
-            for t in tools
-        ]
         try:
             async with self._client.beta.messages.stream(
                 model=self._model,
                 max_tokens=self._max_tokens,
-                system=system_blocks,  # type: ignore[arg-type]
+                system=_system_blocks(system),  # type: ignore[arg-type]
                 messages=[_to_api(m) for m in messages],  # type: ignore[misc]
-                tools=tool_params,  # type: ignore[arg-type]
+                tools=_tool_params(tools),  # type: ignore[arg-type]
                 output_config={"effort": self._effort},
                 cache_control={"type": "ephemeral"},
                 betas=[_FALLBACK_BETA],
@@ -103,6 +88,45 @@ class ClaudeLLM(LLMClient):
                 "cache_creation_input_tokens": usage.cache_creation_input_tokens or 0,
             },
         )
+
+    async def warm(self, *, system: Sequence[str], tools: Sequence[ToolSpec]) -> None:
+        """Write the tools + static system prompt to the prompt cache (`max_tokens=0`).
+
+        Fired at call start, so the caller's first turn reads a warm cache instead of
+        paying the cold prefill. Same model, tools, and effort as real turns; the
+        breakpoint sits on the shared static block, never on the placeholder message.
+        """
+        if self._client is None:
+            return
+        try:
+            await self._client.messages.create(  # type: ignore[call-overload]
+                model=self._model,
+                max_tokens=0,
+                system=_system_blocks(system[:1]),
+                messages=[{"role": "user", "content": "warmup"}],
+                tools=_tool_params(tools),
+                output_config={"effort": self._effort},
+            )
+        except anthropic.APIError as exc:
+            raise LLMError(str(exc)) from exc
+
+
+def _system_blocks(system: Sequence[str]) -> list[dict[str, Any]]:
+    """Static block (cache breakpoint) first, then per-session blocks."""
+    return [
+        {"type": "text", "text": system[0], "cache_control": {"type": "ephemeral"}},
+        *({"type": "text", "text": text} for text in system[1:]),
+    ]
+
+
+def _tool_params(tools: Sequence[ToolSpec]) -> list[dict[str, Any]]:
+    # Tool inputs here are tiny, so eager input streaming buys nothing; strict mode
+    # guarantees schema-valid arguments instead.
+    return [
+        {"name": t.name, "description": t.description, "input_schema": t.input_schema,
+         "strict": True}
+        for t in tools
+    ]  # fmt: skip
 
 
 def _to_api(message: Message) -> dict[str, Any]:
