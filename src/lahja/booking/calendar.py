@@ -173,6 +173,11 @@ class SqlCalendar:
                 rows = [r for r in rows if _names_match(key, r.patient_key)]
             return [_to_appointment(r) for r in rows]
 
+    def all_appointments(self) -> list[Appointment]:
+        """Every appointment, cancelled ones included (for audits and evals)."""
+        with self._sessions() as s:
+            return [_to_appointment(r) for r in s.scalars(select(AppointmentRow))]
+
     # --- commands --------------------------------------------------------------
 
     def book(

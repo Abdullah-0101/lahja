@@ -16,7 +16,7 @@ _WORDS = r"(?:\s+\S+)"
 
 _PATTERNS: dict[str, re.Pattern[str]] = {
     "severe_bleeding": re.compile(
-        rf"(?:نزيف|ينزف|نزف|الدم){_WORDS}{{0,4}}\s+{_SEVERE}"
+        rf"(?<!\S)(?:نزيف|ينزف|نزف|الدم|دم){_WORDS}{{0,4}}\s+{_SEVERE}"
         r"|bleeding (?:heavily|a lot|won.?t stop|nonstop|non-stop)|can.?t stop (?:the )?bleeding"
     ),
     "airway": re.compile(

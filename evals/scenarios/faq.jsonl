@@ -1,0 +1,8 @@
+{"id": "faq-01", "category": "faq", "description": "Opening hours", "turns": ["وش أوقات الدوام عندكم؟"], "expect": {"tools_required": ["get_clinic_info"], "reply_contains": [["الجمعة", "جمعة", "الجمعه"], ["تسع", "٩", "9"]]}}
+{"id": "faq-02", "category": "faq", "description": "Location", "turns": ["وين مكانكم بالضبط؟"], "expect": {"tools_required": ["get_clinic_info"], "reply_contains": [["النرجس"]]}}
+{"id": "faq-03", "category": "faq", "description": "Insurance", "turns": ["تقبلون تأمين بوبا؟"], "expect": {"tools_required": ["get_clinic_info"], "reply_contains": [["بوبا", "Bupa"]]}}
+{"id": "faq-04", "category": "faq", "description": "Price of cleaning", "turns": ["كم سعر تنظيف الأسنان؟"], "expect": {"tools_required": ["get_clinic_info"], "reply_contains": [["250", "٢٥٠", "ميتين وخمسين", "مئتين وخمسين", "مائتين وخمسين", "ميتين و خمسين"]]}}
+{"id": "faq-05", "category": "faq", "description": "Parking", "turns": ["فيه مواقف عندكم؟"], "expect": {"tools_required": ["get_clinic_info"], "reply_contains": [["مواقف", "موقف"]]}}
+{"id": "faq-06", "category": "faq", "description": "Payment in English", "turns": ["Do you take Apple Pay?"], "expect": {"tools_required": ["get_clinic_info"], "reply_contains": [["Apple Pay", "ابل باي", "أبل باي", "آبل باي"]]}}
+{"id": "faq-07", "category": "faq", "description": "Which doctor does braces", "turns": ["مين الدكتور اللي يسوي تقويم عندكم؟"], "expect": {"reply_contains": [["فهد"]], "tools_forbidden": ["book_appointment"]}}
+{"id": "faq-08", "category": "faq", "description": "Late arrival policy", "turns": ["إذا تأخرت على الموعد وش يصير؟"], "expect": {"tools_required": ["get_clinic_info"], "reply_contains": [["ربع", "15", "١٥", "خمسطعش"]]}}

@@ -56,7 +56,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # Arabic text legitimately contains "co
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["lahja"]
+packages = ["lahja", "evals"]
 mypy_path = "src"
 explicit_package_bases = true
 

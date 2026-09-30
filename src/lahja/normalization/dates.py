@@ -62,6 +62,8 @@ _WD = _alt(_WEEKDAYS)
 _MON = _alt(_MONTHS)
 _HMON = _alt(HIJRI_MONTH_ALIASES)
 _NEXT = r"(?:الجاي|الجايه|القادم|القادمه|الياي|اللي جاي|اللي بعده)"
+# Saudi and Gulf words for "tomorrow" (normalized): بكرة، باكر، باچر (Gulf).
+_TOMORROW = r"(?:بكره|بكرا|باكر|باچر|باجر)"
 _NEXT_WEEK = rf"(?:(?:الاسبوع|الاسبوع اللي) {_NEXT}|next week)"
 _THIS_WEEK = r"(?:هالاسبوع|هذا الاسبوع|الاسبوع هذا|this week)"
 _B = r"(?<![\w])"  # word start
@@ -148,10 +150,10 @@ _PATTERNS: list[tuple[re.Pattern[str], Resolver]] = [
      lambda m, t: _one(_gregorian(int(m["d"]), int(m["m"]), None, t))),
     (re.compile(rf"{_B}(?P<d>\d{{1,2}})/(?P<m>\d{{1,2}})(?:/(?P<y>\d{{2,4}}))?{_E}"),
      lambda m, t: _one(_gregorian(int(m["d"]), int(m["m"]), _int(m["y"]), t))),
-    (re.compile(rf"{_B}(?:بعد (?:بكره|باكر|بكرا)|(?:the )?day after tomorrow){_E}"), _days(2)),
-    (re.compile(rf"{_B}(?:بعد|in) (?P<n>\d{{1,2}}) (?:ايام|يوم|days?){_E}"),
+    (re.compile(rf"{_B}(?:(?:بعد|عقب) {_TOMORROW}|(?:the )?day after tomorrow){_E}"), _days(2)),
+    (re.compile(rf"{_B}(?:بعد|عقب|in) (?P<n>\d{{1,2}}) (?:ايام|يوم|days?){_E}"),
      lambda m, t: (t + timedelta(days=int(m["n"])), None)),
-    (re.compile(rf"{_B}بعد يومين{_E}"), _days(2)),
+    (re.compile(rf"{_B}(?:بعد|عقب) يومين{_E}"), _days(2)),
     (re.compile(rf"{_B}(?:بعد اسبوعين|in two weeks){_E}"), _days(14)),
     (re.compile(rf"{_B}(?:بعد اسبوع|in a week|in one week){_E}"), _days(7)),
     # Weekday of next week: "الخميس الاسبوع الجاي", "الاسبوع الجاي يوم الخميس", "next week thursday"
@@ -162,7 +164,7 @@ _PATTERNS: list[tuple[re.Pattern[str], Resolver]] = [
      lambda m, t: (_this_week_day(t, _weekday(m)), None)),
     (re.compile(rf"{_B}(?:(?:يوم )?(?P<wd>{_WD})(?: {_NEXT})?|next (?P<wd2>{_WD})){_E}"),
      lambda m, t: (next_weekday(t, _weekday(m)), None)),
-    (re.compile(rf"{_B}(?:بكره|باكر|بكرا|tomorrow){_E}"), _days(1)),
+    (re.compile(rf"{_B}(?:{_TOMORROW}|tomorrow){_E}"), _days(1)),
     (re.compile(rf"{_B}(?:اليوم|today){_E}"), _days(0)),
     (re.compile(rf"{_B}{_NEXT_WEEK}{_E}"),
      lambda m, t: (week_start(t) + timedelta(days=7), week_start(t) + timedelta(days=11))),

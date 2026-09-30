@@ -24,6 +24,7 @@ NOW = datetime.combine(TODAY, time(10))
     [
         ("عندي نزيف من ساعة ما وقف بعد الخلع", "severe_bleeding"),
         ("الدم ما يبي يوقف", "severe_bleeding"),
+        ("ولدي طاح وانكسر سنه وفيه دم كثير", "severe_bleeding"),
         ("my gum is bleeding heavily after the extraction", "severe_bleeding"),
         ("وجهي متورم ومو قادر ابلع", "airway"),
         ("ما اقدر اتنفس زين من التورم", "airway"),

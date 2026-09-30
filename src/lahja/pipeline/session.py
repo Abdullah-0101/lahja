@@ -152,6 +152,21 @@ class VoiceSession:
         """Whether agent audio is still queued or playing on the caller's side."""
         return time.perf_counter() < self._speaking_until
 
+    @property
+    def playback_remaining(self) -> float:
+        """Seconds until the caller has heard all audio sent so far."""
+        return max(0.0, self._speaking_until - time.perf_counter())
+
+    async def wait_idle(self) -> None:
+        """Wait until the current reply is fully produced and has finished playing."""
+        while True:
+            if self._turn is not None and not self._turn.done():
+                await asyncio.gather(self._turn, return_exceptions=True)
+            elif self.speaking:
+                await asyncio.sleep(self.playback_remaining)
+            else:
+                return
+
     async def _barge_in(self) -> None:
         """The caller talked over the agent: stop audio now and cancel the reply."""
         self.barge_ins += 1
