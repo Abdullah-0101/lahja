@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import aclosing
 from dataclasses import dataclass, field
@@ -25,6 +26,8 @@ from lahja.llm.prompts import STATIC_SYSTEM_PROMPT, session_prompt
 from lahja.normalization.annotate import annotate
 from lahja.tools.executor import ToolExecutor
 from lahja.tools.schemas import TOOL_SPECS
+
+log = logging.getLogger(__name__)
 
 MAX_STEPS = 6
 ERROR_TEXT = "المعذرة، صار عندي خلل بسيط. ممكن تعيد طلبك؟"
@@ -98,7 +101,8 @@ class Agent:
                             response = event
                         else:
                             yield event
-            except LLMError:
+            except LLMError as exc:
+                log.warning("LLM call failed: %s", exc)
                 spoken.append(ERROR_TEXT)
                 self.history.append(AssistantMessage(ERROR_TEXT))
                 yield TextDelta(ERROR_TEXT)

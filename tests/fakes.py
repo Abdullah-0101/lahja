@@ -19,6 +19,8 @@ from lahja.llm.base import (
     ToolCallStarted,
     ToolSpec,
 )
+from lahja.stt.base import QueuedSTTStream, STTProvider, STTStream
+from lahja.tts.base import TTSProvider
 
 _ids = itertools.count(1)
 
@@ -53,3 +55,72 @@ class ScriptedLLM(LLMClient):
             yield ToolCallStarted(call.name)
         stop = reply.stop_reason or ("tool_use" if calls else "end_turn")
         yield LLMResponse(AssistantMessage(reply.text.strip(), calls), stop)
+
+
+class FakeTTS(TTSProvider):
+    """Returns 100 ms of silence per phrase and records what it was asked to say."""
+
+    sample_rate = 16_000
+
+    def __init__(self, delay: float = 0.0) -> None:
+        self.phrases: list[str] = []
+        self.delay = delay
+
+    async def synthesize(self, text: str) -> AsyncGenerator[bytes, None]:
+        self.phrases.append(text)
+        for _ in range(2):
+            await asyncio.sleep(self.delay)
+            yield b"\x00\x00" * 800
+
+    async def aclose(self) -> None:
+        pass
+
+
+class FakeSTTStream(QueuedSTTStream):
+    def __init__(self) -> None:
+        super().__init__()
+        self.audio = bytearray()
+
+    async def send_audio(self, pcm: bytes) -> None:
+        self.audio += pcm
+
+    async def close(self) -> None:
+        self.finish()
+
+
+class FakeSTT(STTProvider):
+    """Hands out one stream; tests push transcript events into it."""
+
+    def __init__(self, emits_partials: bool = True) -> None:
+        self.emits_partials = emits_partials
+        self.stream: FakeSTTStream | None = None
+
+    async def open_stream(self, *, sample_rate: int, phrases: Sequence[str] = ()) -> STTStream:
+        self.stream = FakeSTTStream()
+        return self.stream
+
+
+class RecordingTransport:
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+        self.audio: list[bytes] = []
+        self._changed = asyncio.Event()
+
+    async def send_json(self, data: dict[str, Any]) -> None:
+        self.events.append(data)
+        self._changed.set()
+
+    async def send_bytes(self, data: bytes) -> None:
+        self.audio.append(data)
+
+    def of_type(self, kind: str) -> list[dict[str, Any]]:
+        return [e for e in self.events if e["type"] == kind]
+
+    async def wait_for(self, kind: str, count: int = 1, seconds: float = 2.0) -> dict[str, Any]:
+        async def _wait() -> dict[str, Any]:
+            while len(self.of_type(kind)) < count:
+                self._changed.clear()
+                await self._changed.wait()
+            return self.of_type(kind)[count - 1]
+
+        return await asyncio.wait_for(_wait(), seconds)

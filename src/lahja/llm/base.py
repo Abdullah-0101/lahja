@@ -77,6 +77,9 @@ class LLMError(Exception):
 class LLMClient(ABC):
     """Streams one model response. The final event is always an `LLMResponse`."""
 
+    #: False when the client has no credentials; every request will raise `LLMError`.
+    ready: bool = True
+
     @abstractmethod
     def stream(
         self,

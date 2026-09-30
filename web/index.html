@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لهجة · Lahja</title>
+  <meta name="description" content="Real-time Saudi Arabic voice agent for dental appointments">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f766e'/%3E%3Cpath d='M9 16h2M13 11v10M17 8v16M21 12v8M25 15v2' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M9 16h2M13 11v10M17 8v16M21 12v8M25 15v2"/></svg>
+      </span>
+      <div>
+        <h1>لهجة <span class="latin">Lahja</span></h1>
+        <p class="sub">المساعد الصوتي لعيادات ابتسامة الرياض · بيانات تجريبية</p>
+      </div>
+    </div>
+    <span id="status" class="pill" data-state="offline">غير متصل</span>
+  </header>
+
+  <main class="layout">
+    <section class="call" aria-label="المحادثة">
+      <div class="stage">
+        <button id="mic" class="mic" type="button" aria-pressed="false" aria-label="ابدأ المكالمة">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <p id="hint" class="hint">اضغط وتكلم بالسعودي — تقدر تقاطع المساعد في أي وقت</p>
+        <button id="hangup" class="ghost" type="button" hidden>إنهاء المكالمة</button>
+      </div>
+
+      <div id="notice" class="notice" hidden></div>
+
+      <ol id="transcript" class="transcript" aria-live="polite"></ol>
+
+      <form id="composer" class="composer" autocomplete="off">
+        <input id="text" name="text" type="text" placeholder="أو اكتب رسالتك… مثال: أبي أحجز تنظيف بكرة العصر" aria-label="رسالة نصية">
+        <button type="submit">إرسال</button>
+      </form>
+    </section>
+
+    <aside class="side">
+      <section class="panel" aria-labelledby="lat-title">
+        <h2 id="lat-title">زمن الاستجابة <span class="latin">latency</span></h2>
+        <div class="tiles">
+          <div class="tile" data-stage="stt_ms"><span class="label">التعرف STT</span><strong>—</strong><small>p50 —</small></div>
+          <div class="tile" data-stage="llm_ttft_ms"><span class="label">النموذج LLM</span><strong>—</strong><small>p50 —</small></div>
+          <div class="tile" data-stage="tts_ms"><span class="label">الصوت TTS</span><strong>—</strong><small>p50 —</small></div>
+          <div class="tile total" data-stage="e2e_ms"><span class="label">إلى أول صوت</span><strong>—</strong><small>p50 —</small></div>
+        </div>
+        <p class="footnote">من نهاية كلامك إلى أول صوت من المساعد. الهدف أقل من ١٫٥ ثانية.</p>
+      </section>
+
+      <section id="handoff" class="panel handoff" hidden aria-live="assertive">
+        <h2>تحويل لموظف <span class="latin">handoff</span></h2>
+        <dl id="handoff-fields"></dl>
+        <details><summary>JSON</summary><pre id="handoff-json"></pre></details>
+      </section>
+
+      <section class="panel tips">
+        <h2>جرّب</h2>
+        <ul>
+          <li>«أبي أحجز تنظيف بكرة الساعة أربع العصر»</li>
+          <li>«لا، الخميس مو الأربعاء»</li>
+          <li>«I need an appointment مع دكتورة سارة next week»</li>
+          <li>«أبي أغير موعدي» · «وش أوقات الدوام؟»</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

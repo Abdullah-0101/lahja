@@ -11,3 +11,4 @@ evals/reports/runs/
 *.egg-info/
 dist/
 build/
+.claude/

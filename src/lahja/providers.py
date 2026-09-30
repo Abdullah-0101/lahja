@@ -10,7 +10,9 @@ from lahja.booking import SqlCalendar, build_calendar
 from lahja.config import Settings
 from lahja.llm.agent import Agent
 from lahja.llm.base import LLMClient
+from lahja.stt.base import STTProvider
 from lahja.tools.executor import ToolExecutor
+from lahja.tts.base import TTSProvider
 
 
 def secret(value: SecretStr | None) -> str | None:
@@ -26,6 +28,61 @@ def create_llm(settings: Settings) -> LLMClient:
         model=settings.llm_model,
         effort=settings.llm_effort,
         max_tokens=settings.llm_max_tokens,
+    )
+
+
+def create_stt(settings: Settings) -> STTProvider | None:
+    """The configured STT provider, or None when its key is missing (text-only mode)."""
+    if settings.stt_provider == "azure":
+        if not (key := secret(settings.azure_speech_key)):
+            return None
+        from lahja.stt.azure import AzureSTT
+
+        return AzureSTT(
+            key=key,
+            region=settings.azure_speech_region,
+            languages=[lang.strip() for lang in settings.azure_stt_languages.split(",")],
+            segmentation_silence_ms=settings.azure_segmentation_silence_ms,
+        )
+    if settings.stt_provider == "deepgram":
+        if not (key := secret(settings.deepgram_api_key)):
+            return None
+        from lahja.stt.deepgram import DeepgramSTT
+
+        return DeepgramSTT(
+            key=key, model=settings.deepgram_model, language=settings.deepgram_language
+        )
+    from lahja.stt.whisper import WhisperSTT
+
+    return WhisperSTT(
+        model=settings.whisper_model,
+        device=settings.whisper_device,
+        compute_type=settings.whisper_compute_type,
+    )
+
+
+def create_tts(settings: Settings) -> TTSProvider | None:
+    """The configured TTS provider, or None when its key is missing (text-only mode)."""
+    if settings.tts_provider == "azure":
+        if not (key := secret(settings.azure_speech_key)):
+            return None
+        from lahja.tts.azure import AzureTTS
+
+        return AzureTTS(
+            key=key,
+            region=settings.azure_speech_region,
+            voice=settings.azure_tts_voice,
+            sample_rate=settings.tts_sample_rate,
+        )
+    if not (key := secret(settings.elevenlabs_api_key)):
+        return None
+    from lahja.tts.elevenlabs import ElevenLabsTTS
+
+    return ElevenLabsTTS(
+        key=key,
+        voice_id=settings.elevenlabs_voice_id,
+        model=settings.elevenlabs_model,
+        sample_rate=settings.tts_sample_rate,
     )
 
 

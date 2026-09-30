@@ -31,7 +31,11 @@ Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 class ClaudeLLM(LLMClient):
     def __init__(self, *, api_key: str | None, model: str, effort: Effort, max_tokens: int) -> None:
-        self._client = anthropic.AsyncAnthropic(api_key=api_key, timeout=30.0, max_retries=2)
+        client = anthropic.AsyncAnthropic(api_key=api_key, timeout=30.0, max_retries=2)
+        # Without any credentials, fail each request cleanly instead of failing at startup.
+        has_credentials = any((client.api_key, client.auth_token, client.credentials))
+        self._client = client if has_credentials else None
+        self.ready = has_credentials
         self._model = model
         self._effort = effort
         self._max_tokens = max_tokens
@@ -43,6 +47,8 @@ class ClaudeLLM(LLMClient):
         messages: Sequence[Message],
         tools: Sequence[ToolSpec],
     ) -> AsyncGenerator[LLMEvent, None]:
+        if self._client is None:
+            raise LLMError("ANTHROPIC_API_KEY is not set")
         system_blocks: list[dict[str, Any]] = [
             {"type": "text", "text": system[0], "cache_control": {"type": "ephemeral"}},
             *({"type": "text", "text": text} for text in system[1:]),
