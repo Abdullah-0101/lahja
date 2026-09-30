@@ -32,6 +32,7 @@ class Doctor:
     id: str
     name_ar: str
     name_en: str
+    spoken_ar: str  # how the agent says it: "الدكتورة سارة القحطاني"
     specialty_ar: str
     specialty_en: str
     services: tuple[str, ...]
@@ -59,6 +60,7 @@ DOCTORS: tuple[Doctor, ...] = (
         "dr_sara",
         "د. سارة القحطاني",
         "Dr. Sara Alqahtani",
+        "الدكتورة سارة القحطاني",
         "طب أسنان عام",
         "General dentistry",
         ("checkup", "cleaning", "filling", "extraction", "whitening"),
@@ -68,6 +70,7 @@ DOCTORS: tuple[Doctor, ...] = (
         "dr_khalid",
         "د. خالد الزهراني",
         "Dr. Khalid Alzahrani",
+        "الدكتور خالد الزهراني",
         "علاج العصب",
         "Endodontics",
         ("root_canal", "filling", "checkup"),
@@ -77,6 +80,7 @@ DOCTORS: tuple[Doctor, ...] = (
         "dr_fahad",
         "د. فهد العتيبي",
         "Dr. Fahad Alotaibi",
+        "الدكتور فهد العتيبي",
         "تقويم الأسنان",
         "Orthodontics",
         ("ortho_consult",),
@@ -86,6 +90,7 @@ DOCTORS: tuple[Doctor, ...] = (
         "dr_noura",
         "د. نورة الشهري",
         "Dr. Noura Alshehri",
+        "الدكتورة نورة الشهري",
         "أسنان الأطفال",
         "Pediatric dentistry",
         ("pediatric", "cleaning"),

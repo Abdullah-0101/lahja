@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -70,6 +70,10 @@ class LLMResponse:
 LLMEvent = TextDelta | ToolCallStarted | LLMResponse
 
 
+class LLMError(Exception):
+    """The provider failed (network, auth, rate limit, server error)."""
+
+
 class LLMClient(ABC):
     """Streams one model response. The final event is always an `LLMResponse`."""
 
@@ -80,5 +84,5 @@ class LLMClient(ABC):
         system: Sequence[str],
         messages: Sequence[Message],
         tools: Sequence[ToolSpec],
-    ) -> AsyncIterator[LLMEvent]:
+    ) -> AsyncGenerator[LLMEvent, None]:
         """`system[0]` is static and cacheable; later entries may vary per session."""

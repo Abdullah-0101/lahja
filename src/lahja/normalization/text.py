@@ -6,7 +6,7 @@ from lahja.normalization.digits import to_ascii_digits
 
 _DIACRITICS = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]")
 _ALEF = re.compile("[إأآٱ]")
-_PUNCT = re.compile(r"[^\w\s:/]")
+_PUNCT = re.compile(r"[^\w\s:/\-]")
 _SPACES = re.compile(r"\s+")
 _NAME_TITLES = re.compile(r"^(?:د|دكتور|دكتوره|الدكتور|الدكتوره|dr|doctor)\.?\s+")
 
@@ -16,7 +16,7 @@ def normalize_arabic(text: str) -> str:
 
     Unifies alef forms, taa marbuta/haa, alef maqsura/yaa, hamza carriers, removes
     diacritics and tatweel, converts digits to ASCII, lowercases Latin, and strips
-    punctuation except `:` and `/` (kept for times and dates).
+    punctuation except `:`, `/` and `-` (kept for times and dates).
     """
     text = to_ascii_digits(text)
     text = _DIACRITICS.sub("", text).replace("\u0640", "")
@@ -33,3 +33,11 @@ def normalize_name(name: str) -> str:
     text = re.sub(r"\bعبد\s+ال", "عبدال", text)
     text = re.sub(r"\bابو\s+", "ابو", text)
     return text
+
+
+def is_negated(text: str, start: int, negators: frozenset[str]) -> bool:
+    """Whether the expression at `start` is preceded by a negator ("مو الأربعاء", "not Wed")."""
+    before = text[:start].split()
+    if before and before[-1] in negators:
+        return True
+    return len(before) >= 2 and before[-1] in {"of", "عن"} and before[-2] in negators
