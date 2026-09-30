@@ -76,9 +76,7 @@ async def test_context_block_includes_confidence_interruption_and_signals(
 ) -> None:
     agent, _ = make_agent(calendar, [])
     rendered = agent.render(
-        TurnInput(
-            "ايه", confidence=0.31, interrupted_after="بحجز لك", signals=["caller is frustrated"]
-        )
+        TurnInput("ايه", confidence=0.31, interrupted_after="بحجز لك"), ["caller is frustrated"]
     )
     assert rendered == (
         "ايه\n\n[context]\n"

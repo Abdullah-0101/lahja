@@ -112,6 +112,15 @@ class RecordingTransport:
 
     async def send_bytes(self, data: bytes) -> None:
         self.audio.append(data)
+        self._changed.set()
+
+    async def wait_for_audio(self, chunks: int, seconds: float = 2.0) -> None:
+        async def _wait() -> None:
+            while len(self.audio) < chunks:
+                self._changed.clear()
+                await self._changed.wait()
+
+        await asyncio.wait_for(_wait(), seconds)
 
     def of_type(self, kind: str) -> list[dict[str, Any]]:
         return [e for e in self.events if e["type"] == kind]

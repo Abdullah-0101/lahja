@@ -81,6 +81,7 @@ async def voice(ws: WebSocket) -> None:
         stt=state.stt,
         tts=state.tts,
         sample_rate=state.settings.stt_sample_rate,
+        barge_in_min_chars=state.settings.barge_in_min_chars,
     )
     try:
         await session.start()

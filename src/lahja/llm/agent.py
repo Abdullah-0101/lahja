@@ -10,7 +10,9 @@ from datetime import datetime
 from typing import Any
 
 from lahja.booking.catalog import CLOSED_WEEKDAYS
-from lahja.handoff.summary import HandoffSummary
+from lahja.handoff.detector import HandoffDetector
+from lahja.handoff.safety import detect_emergency
+from lahja.handoff.summary import HandoffSummary, caller_message
 from lahja.llm.base import (
     AssistantMessage,
     LLMClient,
@@ -18,6 +20,7 @@ from lahja.llm.base import (
     LLMResponse,
     Message,
     TextDelta,
+    ToolCall,
     ToolCallStarted,
     ToolResultsMessage,
     UserMessage,
@@ -32,6 +35,12 @@ log = logging.getLogger(__name__)
 MAX_STEPS = 6
 ERROR_TEXT = "المعذرة، صار عندي خلل بسيط. ممكن تعيد طلبك؟"
 REFUSAL_TEXT = "المعذرة، ما أقدر أساعد في هذا الطلب. أقدر أخدمك بحجز أو معلومة عن العيادة؟"
+_EMERGENCY_AR = {
+    "severe_bleeding": "نزيف ما يوقف",
+    "airway": "تورم أو صعوبة في التنفس أو البلع",
+    "trauma": "إصابة في الوجه أو الفك",
+    "explicit": "المتصل ذكر أنها حالة طارئة",
+}
 
 
 @dataclass(frozen=True)
@@ -80,15 +89,21 @@ class Agent:
         self.llm = llm
         self.tools = tools
         self.history: list[Message] = []
+        self.detector = HandoffDetector(low_confidence)
         self._system = [STATIC_SYSTEM_PROMPT, session_prompt(now)]
         self._low_confidence = low_confidence
 
     async def respond(self, turn: TurnInput) -> AsyncGenerator[AgentEvent, None]:
         """Stream the agent's reply to one caller turn."""
+        signals = [*self.detector.observe(turn.text, turn.confidence), *turn.signals]
         self.tools.caller_turns.append(turn.text)
-        self.tools.signals.extend(turn.signals)
+        self.tools.signals.extend(signals)
         handoff_before = self.tools.handoff
-        self.history.append(UserMessage(self.render(turn)))
+        self.history.append(UserMessage(self.render(turn, signals)))
+        if (emergency := detect_emergency(turn.text)) is not None:
+            async for escalation in self._escalate_emergency(emergency, turn.text):
+                yield escalation
+            return
 
         spoken: list[str] = []
         usage: dict[str, int] = {}
@@ -149,14 +164,35 @@ class Agent:
             if not completed and said:
                 self.history.append(AssistantMessage(said))
 
-    def render(self, turn: TurnInput) -> str:
+    async def _escalate_emergency(
+        self, category: str, text: str
+    ) -> AsyncGenerator[AgentEvent, None]:
+        """Skip the model: give the fixed safety message and open an urgent handoff."""
+        call = ToolCall(
+            "emergency",
+            "handoff_to_human",
+            {
+                "reason": "emergency",
+                "intent": "emergency",
+                "summary": f"حالة طارئة محتملة ({_EMERGENCY_AR[category]}). "
+                f"قال المتصل: «{text}». نُصح بالاتصال على ٩٩٧ أو التوجه لأقرب طوارئ.",
+            },
+        )
+        result = self.tools.execute(call)
+        message = caller_message("emergency")
+        self.history.append(AssistantMessage(message))
+        yield ToolActivity(call.name, call.arguments, result.content, result.is_error)
+        yield TextDelta(message)
+        yield TurnDone(message, self.tools.handoff)
+
+    def render(self, turn: TurnInput, signals: Sequence[str] = ()) -> str:
         """Caller text plus a [context] block of deterministic hints."""
         lines = annotate(turn.text, self.tools.today, CLOSED_WEEKDAYS).lines()
         if turn.confidence is not None and turn.confidence < self._low_confidence:
             lines.append(f"speech recognition confidence {turn.confidence:.2f} (low)")
         if turn.interrupted_after is not None:
             lines.append(f'caller interrupted you; they only heard: "{turn.interrupted_after}"')
-        lines += [f"signal: {s}" for s in turn.signals]
+        lines += [f"signal: {s}" for s in signals]
         if not lines:
             return turn.text
         hints = "\n".join(f"- {line}" for line in lines)

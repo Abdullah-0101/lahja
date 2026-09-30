@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import logging
 import time
 from contextlib import aclosing
@@ -44,6 +45,7 @@ class VoiceSession:
         stt: STTProvider | None,
         tts: TTSProvider | None,
         sample_rate: int = 16_000,
+        barge_in_min_chars: int = 2,
     ) -> None:
         self.agent = agent
         self.transport = transport
@@ -57,6 +59,11 @@ class VoiceSession:
         self._turn: asyncio.Task[None] | None = None
         self._speaking_until = 0.0
         self._filler_pcm: asyncio.Task[bytes] | None = None
+        self.barge_in_min_chars = barge_in_min_chars
+        self.barge_ins = 0
+        # (phrase, playback start, playback end) for the current reply, to know what was heard.
+        self._playback: list[tuple[str, float, float]] = []
+        self._interrupted_after: str | None = None
 
     # --- lifecycle -------------------------------------------------------------
 
@@ -117,6 +124,12 @@ class VoiceSession:
             await self.transport.send_json(
                 {"type": "transcript", "kind": "partial", "text": event.text}
             )
+            if self.speaking and len(event.text.strip()) >= self.barge_in_min_chars:
+                await self._barge_in()
+        elif event.kind == TranscriptKind.SPEECH_STARTED:
+            # Providers without partials can only signal barge-in by speech onset.
+            if self.speaking and self.stt is not None and not self.stt.emits_partials:
+                await self._barge_in()
         elif event.kind == TranscriptKind.FINAL and event.text.strip():
             latency = TurnLatency()
             latency.mark("stt_final")
@@ -139,14 +152,38 @@ class VoiceSession:
         """Whether agent audio is still queued or playing on the caller's side."""
         return time.perf_counter() < self._speaking_until
 
-    async def _start_turn(self, turn: TurnInput, latency: TurnLatency) -> None:
-        # Wait for the previous turn to unwind so its partial reply lands in history first.
+    async def _barge_in(self) -> None:
+        """The caller talked over the agent: stop audio now and cancel the reply."""
+        self.barge_ins += 1
+        self._interrupted_after = self._heard_text(time.perf_counter())
+        self._speaking_until = 0.0
+        await self.transport.send_json({"type": "clear_audio"})
+        # Wait for the turn to unwind so its partial reply lands in history before the next.
         if self._turn is not None and not self._turn.done():
             self._turn.cancel()
             await asyncio.gather(self._turn, return_exceptions=True)
+
+    def _heard_text(self, now: float) -> str:
+        """Words the caller has heard so far, interpolating inside the phrase playing now."""
+        words: list[str] = []
+        for text, start, end in self._playback:
+            phrase_words = text.split()
+            if now >= end:
+                words += phrase_words
+            elif now > start:
+                words += phrase_words[: int(len(phrase_words) * (now - start) / (end - start))]
+        return " ".join(words)
+
+    async def _start_turn(self, turn: TurnInput, latency: TurnLatency) -> None:
+        if self.speaking or (self._turn is not None and not self._turn.done()):
+            await self._barge_in()
+        if self._interrupted_after is not None and turn.interrupted_after is None:
+            turn = dataclasses.replace(turn, interrupted_after=self._interrupted_after)
+        self._interrupted_after = None
         self._turn = asyncio.create_task(self._run_turn(turn, latency))
 
     async def _run_turn(self, turn: TurnInput, latency: TurnLatency) -> None:
+        self._playback = []
         await self.transport.send_json({"type": "state", "value": "thinking"})
         phrases: asyncio.Queue[str | None] = asyncio.Queue()
         speaker = asyncio.create_task(self._speak(phrases, latency))
@@ -207,6 +244,7 @@ class VoiceSession:
         phrases.put_nowait(phrase)
 
     async def _say_greeting(self) -> None:
+        self._playback = []
         await self.transport.send_json({"type": "agent_text", "delta": GREETING})
         await self.transport.send_json({"type": "agent_done", "text": GREETING})
         queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -223,25 +261,27 @@ class VoiceSession:
             latency.mark("tts_request")
             try:
                 if phrase == FILLER and (cached := self._cached_filler()):
-                    await self._send_audio(cached, latency)
+                    await self._send_audio(cached, latency, phrase)
                     continue
                 text = prepare_for_speech(phrase)
                 if text:
                     async with aclosing(self.tts.synthesize(text)) as chunks:
                         async for chunk in chunks:
-                            await self._send_audio(chunk, latency)
+                            await self._send_audio(chunk, latency, text)
             except TTSError as exc:
                 log.warning("TTS failed: %s", exc)
                 await self.transport.send_json({"type": "error", "message": "speech output failed"})
 
-    async def _send_audio(self, pcm: bytes, latency: TurnLatency) -> None:
+    async def _send_audio(self, pcm: bytes, latency: TurnLatency, phrase: str) -> None:
         latency.mark("first_audio")
         await self.transport.send_bytes(pcm)
         assert self.tts is not None
-        now = time.perf_counter()
-        self._speaking_until = max(now, self._speaking_until) + pcm_seconds(
-            len(pcm), self.tts.sample_rate
-        )
+        start = max(time.perf_counter(), self._speaking_until)
+        self._speaking_until = start + pcm_seconds(len(pcm), self.tts.sample_rate)
+        if self._playback and self._playback[-1][0] is phrase:
+            self._playback[-1] = (phrase, self._playback[-1][1], self._speaking_until)
+        else:
+            self._playback.append((phrase, start, self._speaking_until))
 
     def _cached_filler(self) -> bytes | None:
         task = self._filler_pcm
