@@ -42,7 +42,7 @@ Every stage streams:
 | Interface | Methods | Implementations |
 |---|---|---|
 | `STTProvider` (`stt/base.py`) | `open_stream() -> STTStream` (`send_audio`, `events`, `close`); events are `speech_started`, `partial`, and `final` (with confidence and speech-end offset) | `AzureSTT` (Speech SDK push stream, ar-SA, phrase list), `DeepgramSTT` (raw WebSocket), `WhisperSTT` (local faster-whisper + energy VAD) |
-| `LLMClient` (`llm/base.py`) | `stream(system, messages, tools) -> AsyncIterator[TextDelta \| ToolCallStarted \| LLMResponse]` | `AnthropicLLM` (Messages API, streaming, tools) |
+| `LLMClient` (`llm/base.py`) | `stream(system, messages, tools) -> AsyncIterator[TextDelta \| ToolCallStarted \| LLMResponse]` | `ClaudeLLM` (Messages API, streaming, tools), `OllamaLLM` (local model through Ollama's `/api/chat`, streaming, tools) |
 | `TTSProvider` (`tts/base.py`) | `synthesize(text) -> AsyncIterator[bytes]` (PCM16) | `AzureTTS` (REST streaming, ar-SA neural voice), `ElevenLabsTTS` (REST streaming, flash model) |
 | `CalendarBackend` (`booking/calendar.py`) | `free_slots`, `book`, `find_appointments`, `reschedule`, `cancel` | `SqlCalendar` (SQLAlchemy/SQLite); Google Calendar can be added later |
 

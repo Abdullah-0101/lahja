@@ -21,7 +21,6 @@ from lahja.providers import (
     create_llm,
     create_stt,
     create_tts,
-    secret,
 )
 
 log = logging.getLogger(__name__)
@@ -63,8 +62,9 @@ async def health() -> dict[str, Any]:
     return {
         "ok": True,
         "llm": {
-            "model": settings.llm_model,
-            "configured": bool(secret(settings.anthropic_api_key)),
+            "provider": settings.llm_provider,
+            "model": settings.llm_label,
+            "configured": app.state.llm.ready,
         },
         "stt": {"provider": settings.stt_provider, "configured": app.state.stt is not None},
         "tts": {"provider": settings.tts_provider, "configured": app.state.tts is not None},

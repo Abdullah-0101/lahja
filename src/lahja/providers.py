@@ -21,6 +21,17 @@ def secret(value: SecretStr | None) -> str | None:
 
 
 def create_llm(settings: Settings) -> LLMClient:
+    if settings.llm_provider == "ollama":
+        from lahja.llm.ollama import OllamaLLM
+
+        return OllamaLLM(
+            base_url=settings.ollama_base_url,
+            model=settings.ollama_model,
+            num_ctx=settings.ollama_num_ctx,
+            max_tokens=settings.llm_max_tokens,
+            think=settings.ollama_think,
+            keep_alive=settings.ollama_keep_alive,
+        )
     from lahja.llm.claude import ClaudeLLM
 
     return ClaudeLLM(

@@ -85,7 +85,9 @@ All settings live in `.env`; see [.env.example](.env.example).
 |---|---|---|
 | `STT_PROVIDER` | `azure` | `azure`, `deepgram`, or `whisper` (local; `uv sync --extra whisper`) |
 | `TTS_PROVIDER` | `azure` | `azure` or `elevenlabs` |
+| `LLM_PROVIDER` | `anthropic` | `anthropic` or `ollama` (a local model: free, offline, weaker in Saudi dialect) |
 | `LLM_MODEL` / `LLM_EFFORT` | `claude-opus-5-5` / `low` | Low effort keeps time-to-first-token small for voice |
+| `OLLAMA_MODEL` / `OLLAMA_NUM_CTX` | `gemma4:12b` / `16384` | Any Ollama model with tool calling; run `ollama pull <model>` first |
 | `AZURE_TTS_VOICE` | `ar-SA-HamedNeural` | Any Azure `ar-SA` neural voice |
 | `AZURE_STT_LANGUAGES` | `ar-SA` | e.g. `ar-SA,en-US` for continuous language identification |
 | `AZURE_SEGMENTATION_SILENCE_MS` | `500` | How long a pause ends a turn |

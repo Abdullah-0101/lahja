@@ -3,74 +3,249 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>لهجة · Lahja</title>
-  <meta name="description" content="Real-time Saudi Arabic voice agent for dental appointments">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f766e'/%3E%3Cpath d='M9 16h2M13 11v10M17 8v16M21 12v8M25 15v2' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>لهجة · مساعد صوتي سعودي لعيادات الأسنان</title>
+  <meta name="description" content="لهجة مساعد صوتي يرد على مكالمات عيادات الأسنان باللهجة السعودية: يحجز المواعيد ويعدّلها ويلغيها ويجاوب على أسئلة المرضى.">
+  <meta name="theme-color" content="#0b4d3b">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <span class="mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32"><path d="M9 16h2M13 11v10M17 8v16M21 12v8M25 15v2"/></svg>
-      </span>
-      <div>
-        <h1>لهجة <span class="latin">Lahja</span></h1>
-        <p class="sub">المساعد الصوتي لعيادات ابتسامة الرياض · بيانات تجريبية</p>
-      </div>
+  <header class="nav">
+    <div class="wrap nav-row">
+      <a class="brand" href="#top" aria-label="لهجة، أعلى الصفحة">
+        <img src="logo.svg" alt="" width="38" height="38">
+        <span class="word">لهجة</span>
+        <span class="latin">Lahja</span>
+      </a>
+      <nav class="links" aria-label="أقسام الصفحة">
+        <a href="#features">المزايا</a>
+        <a href="#how">كيف يشتغل</a>
+        <a href="#dialects">اللهجات</a>
+        <a href="#safety">الأمان</a>
+      </nav>
+      <button class="btn btn-small" type="button" data-start>جرّب المكالمة</button>
     </div>
-    <span id="status" class="pill" data-state="offline">غير متصل</span>
   </header>
 
-  <main class="layout">
-    <section class="call" aria-label="المحادثة">
-      <div class="stage">
-        <button id="mic" class="mic" type="button" aria-pressed="false" aria-label="ابدأ المكالمة">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-        </button>
-        <p id="hint" class="hint">اضغط وتكلم بالسعودي — تقدر تقاطع المساعد في أي وقت</p>
-        <button id="hangup" class="ghost" type="button" hidden>إنهاء المكالمة</button>
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1>موظف استقبال يفهمك بلهجتك</h1>
+          <p class="lead">لهجة مساعد صوتي يرد على مكالمات عيادة الأسنان باللهجة السعودية. يحجز المواعيد ويعدّلها ويلغيها، ويجاوب على أسئلة المرضى، ويحوّل المكالمة لموظف إذا احتاج الأمر.</p>
+          <div class="actions">
+            <button class="btn btn-sand" type="button" data-start>ابدأ مكالمة تجريبية</button>
+            <a class="btn btn-line" href="#how">كيف يشتغل؟</a>
+          </div>
+          <ul class="figures">
+            <li><strong>٧٨</strong><span>سيناريو اختبار تلقائي</span></li>
+            <li><strong>٤</strong><span>لهجات سعودية، والإنجليزي بعد</span></li>
+            <li><strong>٦</strong><span>أدوات يستخدمها في المكالمة</span></li>
+            <li><strong>١٠٠٪</strong><span>من الحجوزات تنقرأ عليك قبل ما تتثبّت</span></li>
+          </ul>
+        </div>
+
+        <section id="demo" class="console" data-state="offline" aria-label="مكالمة تجريبية مع لهجة">
+          <header class="console-head">
+            <img src="logo.svg" alt="" width="40" height="40">
+            <div>
+              <strong>استقبال عيادات ابتسامة الرياض</strong>
+              <span>يرد عليك لهجة · عيادة ومواعيد تجريبية</span>
+            </div>
+          </header>
+
+          <div class="stage">
+            <button id="mic" class="mic" type="button" aria-pressed="false" aria-label="ابدأ المكالمة">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
+            <div class="stage-text">
+              <p id="hint" class="hint">اضغط المايك وتكلم بالسعودي</p>
+              <button id="hangup" class="link-btn" type="button" hidden>إنهاء المكالمة</button>
+            </div>
+          </div>
+
+          <div id="notice" class="notice" role="status" hidden></div>
+
+          <ol id="transcript" class="transcript" aria-live="polite" data-example="true">
+            <li class="example-label">مثال على مكالمة</li>
+            <li class="msg caller"><span class="body">أبي أحجز تنظيف أسنان بكرة العصر</span></li>
+            <li class="msg agent"><span class="body">أبشر، عندي بكرة الاثنين أربع العصر أو أربع ونص مع دكتورة سارة. أي وقت يناسبك؟</span><span class="chips"><span class="chip ok">بحث عن مواعيد</span></span></li>
+            <li class="msg caller"><span class="body">أربع ونص، واسمي محمد الغامدي</span></li>
+            <li class="msg agent"><span class="body">تنظيف أسنان مع دكتورة سارة، بكرة الاثنين الساعة أربع ونص العصر، باسم محمد الغامدي. أأكد الحجز؟</span><span class="chips"><span class="chip ok">قراءة الحجز</span></span></li>
+          </ol>
+
+          <section id="handoff" class="handoff-card" hidden aria-live="assertive">
+            <h3>تحويل لموظف</h3>
+            <dl id="handoff-fields"></dl>
+            <details><summary>البيانات كاملة (JSON)</summary><pre id="handoff-json"></pre></details>
+          </section>
+
+          <div class="suggest" aria-label="جمل تقدر تجربها">
+            <button type="button" data-say="أبي أحجز تنظيف بكرة العصر">أبي أحجز تنظيف بكرة العصر</button>
+            <button type="button" data-say="وش أوقات الدوام عندكم؟">وش أوقات الدوام؟</button>
+            <button type="button" data-say="أبي أغير موعدي">أبي أغير موعدي</button>
+            <button type="button" data-say="I need a whitening appointment next week" dir="ltr">I need a whitening appointment</button>
+          </div>
+
+          <form id="composer" class="composer" autocomplete="off">
+            <input id="text" name="text" type="text" placeholder="أو اكتب رسالتك هنا…" aria-label="رسالة نصية">
+            <button type="submit" aria-label="إرسال">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            </button>
+          </form>
+        </section>
       </div>
-
-      <div id="notice" class="notice" hidden></div>
-
-      <ol id="transcript" class="transcript" aria-live="polite"></ol>
-
-      <form id="composer" class="composer" autocomplete="off">
-        <input id="text" name="text" type="text" placeholder="أو اكتب رسالتك… مثال: أبي أحجز تنظيف بكرة العصر" aria-label="رسالة نصية">
-        <button type="submit">إرسال</button>
-      </form>
+      <svg class="najdi najdi-down" aria-hidden="true" focusable="false"><defs><pattern id="najdi-a" width="32" height="20" patternUnits="userSpaceOnUse"><path d="M0 20 16 4l16 16z" fill="currentColor"/><path d="m16 11 3 5h-6z" fill="var(--win)"/></pattern></defs><rect width="100%" height="20" fill="url(#najdi-a)"/></svg>
     </section>
 
-    <aside class="side">
-      <section class="panel" aria-labelledby="lat-title">
-        <h2 id="lat-title">زمن الاستجابة <span class="latin">latency</span></h2>
-        <div class="tiles">
-          <div class="tile" data-stage="stt_ms"><span class="label">التعرف STT</span><strong>—</strong><small>p50 —</small></div>
-          <div class="tile" data-stage="llm_ttft_ms"><span class="label">النموذج LLM</span><strong>—</strong><small>p50 —</small></div>
-          <div class="tile" data-stage="tts_ms"><span class="label">الصوت TTS</span><strong>—</strong><small>p50 —</small></div>
-          <div class="tile total" data-stage="e2e_ms"><span class="label">إلى أول صوت</span><strong>—</strong><small>p50 —</small></div>
+    <section id="features" class="band">
+      <div class="wrap">
+        <h2 class="section-title">كل اللي يحتاجه مريض يتصل على العيادة</h2>
+        <p class="section-lead">لهجة يسوي شغل موظف الاستقبال في المكالمة كاملة، من «السلام عليكم» لين تأكيد الموعد.</p>
+        <div class="features">
+          <article class="feature">
+            <p class="quote">«أبي أقدّم موعدي لبكرة نفس الوقت»</p>
+            <h3>يحجز ويعدّل ويلغي</h3>
+            <p>يبحث في تقويم العيادة عن الوقت المطلوب، ويعرض أقرب البدائل إذا كان محجوز.</p>
+          </article>
+          <article class="feature">
+            <p class="quote">«باچر» · «عقب بكرة» · «الثلوث»</p>
+            <h3>يفهم اللهجات</h3>
+            <p>نجدي وحجازي وجنوبي وخليجي، والكلام المخلوط بالإنجليزي مثل «appointment مع دكتورة سارة».</p>
+          </article>
+          <article class="feature">
+            <p class="quote">«تنظيف مع دكتورة سارة، الاثنين أربع ونص العصر. أأكد؟»</p>
+            <h3>يقرأ لك الحجز قبل ما يثبّته</h3>
+            <p>ما ينكتب شي في التقويم إلا بعد ما توافق على نفس التفاصيل اللي سمعتها.</p>
+          </article>
+          <article class="feature">
+            <p class="quote">«لا، الخميس مو الأربعاء»</p>
+            <h3>تقاطعه متى ما بغيت</h3>
+            <p>يسكت أول ما تتكلم، ويعدّل اللي تغيّر بس، بدون ما يعيد المكالمة من أولها.</p>
+          </article>
+          <article class="feature">
+            <p class="quote">«أبي أكلم موظف»</p>
+            <h3>يحوّلك لموظف بملخص جاهز</h3>
+            <p>يوصل للموظف ملخص فيه السبب والطلب والاسم، يقرأه في خمس ثواني بدل ما يسألك من جديد.</p>
+          </article>
+          <article class="feature">
+            <p class="quote">«عندي نزيف من ساعة وما وقف»</p>
+            <h3>يتصرف في الطوارئ</h3>
+            <p>يوجّهك فورًا للاتصال على ٩٩٧ أو أقرب طوارئ، ويفتح تحويل عاجل للعيادة.</p>
+          </article>
         </div>
-        <p class="footnote">من نهاية كلامك إلى أول صوت من المساعد. الهدف أقل من ١٫٥ ثانية.</p>
-      </section>
+      </div>
+    </section>
 
-      <section id="handoff" class="panel handoff" hidden aria-live="assertive">
-        <h2>تحويل لموظف <span class="latin">handoff</span></h2>
-        <dl id="handoff-fields"></dl>
-        <details><summary>JSON</summary><pre id="handoff-json"></pre></details>
-      </section>
+    <section id="how" class="band band-tint">
+      <div class="wrap">
+        <h2 class="section-title">من صوتك إلى موعد مؤكد</h2>
+        <p class="section-lead">كل خطوة تشتغل وأنت تتكلم، عشان يبدأ الرد بسرعة ويكمل طبيعي.</p>
+        <ol class="route">
+          <li>
+            <span class="stop" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+            <h3>تتكلم</h3>
+            <p>من المتصفح، وصوتك يوصل أول بأول.</p>
+          </li>
+          <li>
+            <span class="stop" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h7"/></svg></span>
+            <h3>يكتب كلامك</h3>
+            <p>تعرّف على الكلام مضبوط على العربي السعودي، يكتب وأنت تتكلم.</p>
+          </li>
+          <li>
+            <span class="stop" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>
+            <h3>يحسب التواريخ</h3>
+            <p>«بكرة» و«الثلوث» و«أربع ونص العصر» والهجري تنحسب بالكود، مو بالتخمين.</p>
+          </li>
+          <li>
+            <span class="stop" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></span>
+            <h3>يقرر ويحجز</h3>
+            <p>يختار الأداة المناسبة: يبحث، يقرأ لك الحجز، ثم يثبّته بعد موافقتك.</p>
+          </li>
+          <li>
+            <span class="stop" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></span>
+            <h3>يرد بصوت سعودي</h3>
+            <p>يبدأ يتكلم من أول جملة جاهزة، قبل ما يخلص الرد كامل.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
 
-      <section class="panel tips">
-        <h2>جرّب</h2>
-        <ul>
-          <li>«أبي أحجز تنظيف بكرة الساعة أربع العصر»</li>
-          <li>«لا، الخميس مو الأربعاء»</li>
-          <li>«I need an appointment مع دكتورة سارة next week»</li>
-          <li>«أبي أغير موعدي» · «وش أوقات الدوام؟»</li>
-        </ul>
-      </section>
-    </aside>
+    <section id="dialects" class="band">
+      <div class="wrap split">
+        <div>
+          <h2 class="section-title">يفهم السعودي مثل ما ينقال</h2>
+          <p class="section-lead">الكلمات اللي تحدد الموعد تنحسب بقواعد ثابتة، والنموذج يشوف كلامك كما هو مع التفسير جنبه. كذا ما يغلط في يوم ولا ساعة.</p>
+          <p class="aside-note">الأسبوع يبدأ يوم الأحد، والساعة بدون «صباح» أو «عصر» تنفهم حسب دوام العيادة: «أربع» تصير ٤ العصر، و«عشر» تصير ١٠ الصبح.</p>
+        </div>
+        <div class="scroll">
+          <table class="glossary stack">
+            <thead><tr><th>تقول</th><th>يفهمها</th><th>من وين</th></tr></thead>
+            <tbody>
+              <tr><td data-l="تقول">باچر</td><td data-l="يفهمها">بكرة</td><td data-l="من وين">الخليج والشرقية</td></tr>
+              <tr><td data-l="تقول">عقب بكرة</td><td data-l="يفهمها">بعد يومين</td><td data-l="من وين">نجد</td></tr>
+              <tr><td data-l="تقول">الثلوث · الربوع</td><td data-l="يفهمها">الثلاثاء · الأربعاء</td><td data-l="من وين">الجنوب</td></tr>
+              <tr><td data-l="تقول">خمسطعش · اثنعش</td><td data-l="يفهمها">١٥ · ١٢</td><td data-l="من وين">عامي</td></tr>
+              <tr><td data-l="تقول">أربع ونص العصر</td><td data-l="يفهمها">٤:٣٠ مساءً</td><td data-l="من وين">عامي</td></tr>
+              <tr><td data-l="تقول">خمس إلا ربع</td><td data-l="يفهمها">٤:٤٥ العصر</td><td data-l="من وين">عامي</td></tr>
+              <tr><td data-l="تقول">٣ ربيع الآخر</td><td data-l="يفهمها">اليوم الميلادي المقابل</td><td data-l="من وين">تقويم أم القرى</td></tr>
+              <tr><td data-l="تقول">next Thursday</td><td data-l="يفهمها">الخميس الجاي</td><td data-l="من وين">إنجليزي</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="safety" class="band band-tint">
+      <div class="wrap split">
+        <div>
+          <h2 class="section-title">يعرف حدوده</h2>
+          <ul class="checks">
+            <li><strong>ما يثبّت حجز بدون موافقتك.</strong> القاعدة مفروضة في الكود نفسه، مو بس تعليمات للنموذج.</li>
+            <li><strong>الطوارئ لها مسار سريع.</strong> النزيف اللي ما يوقف، والتورم اللي يضايق التنفس، وإصابات الوجه: رسالة ثابتة فورًا وتحويل عاجل.</li>
+            <li><strong>ما يشخّص ولا يصف أدوية.</strong> يحجز لك عند الطبيب بدلها.</li>
+            <li><strong>يحوّل للموظف في وقته.</strong> إذا طلبت موظف، أو تكرر سوء الفهم، أو كان الصوت غير واضح مرتين.</li>
+          </ul>
+        </div>
+        <figure class="ticket">
+          <figcaption>مثال على ملخص التحويل اللي يوصل للموظف</figcaption>
+          <dl>
+            <dt>السبب</dt><dd>المتصل طلب موظف</dd>
+            <dt>الأولوية</dt><dd>عادي</dd>
+            <dt>الطلب</dt><dd>تعديل موعد</dd>
+            <dt>الاسم</dt><dd>منيرة الحربي</dd>
+            <dt>رقم الحجز</dt><dd>٥١٢٠</dd>
+            <dt>الملخص</dt><dd>تبي تقدّم موعد التنظيف لبكرة نفس الوقت، والوقت محجوز. تحتاج أقرب بديل في نفس اليوم.</dd>
+          </dl>
+        </figure>
+      </div>
+    </section>
+
+    <section class="cta">
+      <svg class="najdi najdi-up" aria-hidden="true" focusable="false"><defs><pattern id="najdi-b" width="32" height="20" patternUnits="userSpaceOnUse"><path d="M0 20 16 4l16 16z" fill="currentColor"/><path d="m16 11 3 5h-6z" fill="var(--win)"/></pattern></defs><rect width="100%" height="20" fill="url(#najdi-b)"/></svg>
+      <div class="wrap cta-row">
+        <div>
+          <h2>جرّب لهجة الحين</h2>
+          <p>كلّمه مثل ما تكلم أي عيادة. الأفضل تلبس سماعات عشان تقدر تقاطعه براحتك.</p>
+        </div>
+        <button class="btn btn-sand" type="button" data-start>ابدأ مكالمة تجريبية</button>
+      </div>
+    </section>
   </main>
+
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <a class="brand" href="#top" aria-label="لهجة، أعلى الصفحة">
+        <img src="logo.svg" alt="" width="32" height="32">
+        <span class="word">لهجة</span>
+      </a>
+      <p>مساعد صوتي سعودي لعيادات الأسنان. مشروع تجريبي: العيادة والأطباء والمواعيد كلها بيانات وهمية.</p>
+      <a class="footer-link" href="https://github.com/Abdullah-0101/lahja" rel="noopener">الكود على GitHub</a>
+    </div>
+  </footer>
 
   <script type="module" src="app.js"></script>
 </body>

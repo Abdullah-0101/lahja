@@ -1,7 +1,7 @@
 // Lahja browser client: mic capture, WebSocket transport, playback, and the UI.
 const $ = (id) => document.getElementById(id);
 const ui = {
-  status: $("status"),
+  console: $("demo"),
   mic: $("mic"),
   hint: $("hint"),
   hangup: $("hangup"),
@@ -15,13 +15,39 @@ const ui = {
 };
 
 const STT_RATE = 16000;
-const STATUS_TEXT = {
-  offline: "غير متصل",
+const HINT = {
+  offline: "اضغط المايك وتكلم بالسعودي",
   connecting: "يتصل…",
-  listening: "يسمعك",
-  muted: "المايك مقفل",
+  listening: "يسمعك، تكلم براحتك",
+  muted: "المايك مقفل، اضغطه عشان تتكلم",
+  typing: "اكتب رسالتك تحت",
   thinking: "يفكر…",
-  speaking: "يتكلم",
+  speaking: "يتكلم، تقدر تقاطعه متى ما بغيت",
+};
+const TOOL_LABELS = {
+  check_availability: "بحث عن مواعيد",
+  book_appointment: "حجز",
+  reschedule_appointment: "تعديل موعد",
+  cancel_appointment: "إلغاء موعد",
+  get_clinic_info: "معلومات العيادة",
+  handoff_to_human: "تحويل لموظف",
+};
+const REASONS = {
+  user_request: "المتصل طلب موظف",
+  frustration: "المتصل منزعج",
+  low_confidence: "الصوت غير واضح",
+  emergency: "حالة طارئة",
+  out_of_scope: "طلب خارج اختصاص المساعد",
+  other: "سبب آخر",
+};
+const INTENTS = {
+  book: "حجز موعد",
+  reschedule: "تعديل موعد",
+  cancel: "إلغاء موعد",
+  question: "استفسار",
+  emergency: "طارئ",
+  complaint: "شكوى",
+  other: "غير ذلك",
 };
 
 let ws = null;
@@ -32,6 +58,7 @@ let serverState = "idle";
 let playing = false;
 let callerBubble = null;
 let agentBubble = null;
+let endedByUser = false;
 
 // --- status ---------------------------------------------------------------
 
@@ -41,10 +68,11 @@ function renderStatus() {
   else if (ws && ws.readyState === WebSocket.OPEN) {
     if (playing) state = "speaking";
     else if (serverState === "thinking") state = "thinking";
+    else if (!audio?.capture) state = "typing";
     else state = micOn ? "listening" : "muted";
   }
-  ui.status.dataset.state = state;
-  ui.status.textContent = STATUS_TEXT[state];
+  ui.console.dataset.state = state;
+  ui.hint.textContent = HINT[state];
 }
 
 function notice(text) {
@@ -54,7 +82,14 @@ function notice(text) {
 
 // --- transcript -----------------------------------------------------------
 
+function clearExample() {
+  if (ui.transcript.dataset.example === undefined) return;
+  delete ui.transcript.dataset.example;
+  ui.transcript.replaceChildren();
+}
+
 function bubble(role) {
+  clearExample();
   const li = document.createElement("li");
   li.className = `msg ${role}`;
   const body = document.createElement("span");
@@ -65,17 +100,47 @@ function bubble(role) {
   return li;
 }
 
+function scrollDown() {
+  ui.transcript.scrollTop = ui.transcript.scrollHeight;
+}
+
+function untype(li) {
+  if (!li.classList.contains("typing")) return;
+  li.classList.remove("typing");
+  li.querySelector(".body").replaceChildren();
+}
+
+function typingBubble() {
+  const li = bubble("agent");
+  li.classList.add("typing");
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  li.querySelector(".body").append(dot);
+  scrollDown();
+  return li;
+}
+
+function dropEmptyTyping() {
+  if (agentBubble?.classList.contains("typing") && !agentBubble.querySelector(".chips")) {
+    agentBubble.remove();
+    agentBubble = null;
+  }
+}
+
 function setText(li, text) {
+  untype(li);
   li.querySelector(".body").textContent = text;
-  li.scrollIntoView({ block: "end" });
+  scrollDown();
 }
 
 function appendText(li, text) {
+  untype(li);
   li.querySelector(".body").textContent += text;
-  li.scrollIntoView({ block: "end" });
+  scrollDown();
 }
 
 function addChip(li, name, ok) {
+  untype(li);
   let chips = li.querySelector(".chips");
   if (!chips) {
     chips = document.createElement("span");
@@ -84,8 +149,10 @@ function addChip(li, name, ok) {
   }
   const chip = document.createElement("span");
   chip.className = `chip ${ok ? "ok" : "err"}`;
-  chip.textContent = name;
+  chip.textContent = TOOL_LABELS[name] || name;
+  chip.title = name;
   chips.append(chip);
+  scrollDown();
 }
 
 // --- server events --------------------------------------------------------
@@ -95,8 +162,8 @@ const handlers = {
     const missing = [];
     if (!msg.voice_in) missing.push("التعرف على الكلام");
     if (!msg.voice_out) missing.push("الصوت");
-    if (!msg.llm_ready) notice("ANTHROPIC_API_KEY غير موجود في ‎.env — المساعد ما يقدر يرد.");
-    else notice(missing.length ? `وضع نصي: ${missing.join(" و")} غير مفعّل (مفاتيح Azure ناقصة في ‎.env).` : "");
+    if (!msg.llm_ready) notice("النموذج غير مُعدّ (راجع إعدادات LLM في ملف ‎.env)، فالمساعد ما يقدر يرد.");
+    else notice(missing.length ? `وضع نصي: ${missing.join(" و")} غير مفعّل لأن مفاتيح Azure ناقصة في ‎.env.` : "");
   },
   transcript(msg) {
     if (!callerBubble) callerBubble = bubble("caller");
@@ -118,9 +185,10 @@ const handlers = {
     appendText(agentBubble, msg.delta);
   },
   agent_done(msg) {
-    if (agentBubble && !agentBubble.querySelector(".body").textContent && msg.text) {
+    if (agentBubble && msg.text && (agentBubble.classList.contains("typing") || !agentBubble.querySelector(".body").textContent)) {
       setText(agentBubble, msg.text);
     }
+    dropEmptyTyping();
     agentBubble = null;
   },
   tool(msg) {
@@ -135,27 +203,17 @@ const handlers = {
   },
   state(msg) {
     serverState = msg.value;
+    if (msg.value === "thinking" && !agentBubble) agentBubble = typingBubble();
+    if (msg.value === "idle") dropEmptyTyping();
     renderStatus();
-  },
-  latency(msg) {
-    for (const tile of document.querySelectorAll(".tile")) {
-      const stage = tile.dataset.stage;
-      const value = msg.turn[stage];
-      const p50 = msg.session[stage]?.p50;
-      tile.querySelector("strong").textContent = value == null ? "—" : `${Math.round(value)} ms`;
-      tile.querySelector("small").textContent = `p50 ${p50 == null ? "—" : Math.round(p50) + " ms"}`;
-      if (stage === "e2e_ms" && value != null) {
-        tile.dataset.grade = value < 1500 ? "good" : value < 2500 ? "warn" : "bad";
-      }
-    }
   },
   handoff(msg) {
     const s = msg.summary;
     const rows = [
-      ["السبب", s.reason],
+      ["السبب", REASONS[s.reason] || s.reason],
       ["الأولوية", s.priority === "urgent" ? "عاجل" : "عادي"],
-      ["الطلب", s.intent],
-      ["الاسم", s.patient_name || "—"],
+      ["الطلب", INTENTS[s.intent] || s.intent],
+      ["الاسم", s.patient_name || "غير معروف"],
       ["الملخص", s.summary],
     ];
     ui.handoffFields.replaceChildren(
@@ -169,6 +227,7 @@ const handlers = {
     );
     ui.handoffJson.textContent = JSON.stringify(s, null, 2);
     ui.handoff.hidden = false;
+    ui.handoff.scrollIntoView({ block: "nearest", behavior: "smooth" });
   },
   error(msg) {
     notice(`خطأ: ${msg.message}`);
@@ -264,7 +323,8 @@ function connect() {
   ws.onclose = () => {
     ws = null;
     ready = null;
-    notice("انقطع الاتصال. اضغط المايك للمحاولة مرة ثانية.");
+    notice(endedByUser ? "انتهت المكالمة. اضغط المايك لمكالمة جديدة." : "انقطع الاتصال. اضغط المايك للمحاولة مرة ثانية.");
+    endedByUser = false;
     hangupUi();
   };
   renderStatus();
@@ -286,7 +346,7 @@ async function startCall() {
       setMic(false);
     }
   }
-  ui.hint.textContent = "اضغط المايك لقفله أو فتحه";
+  renderStatus();
 }
 
 function hangupUi() {
@@ -295,35 +355,26 @@ function hangupUi() {
   audio = null;
   micOn = false;
   playing = false;
+  serverState = "idle";
+  dropEmptyTyping();
+  callerBubble = null;
+  agentBubble = null;
   ui.mic.setAttribute("aria-pressed", "false");
   ui.mic.setAttribute("aria-label", "ابدأ المكالمة");
   ui.hangup.hidden = true;
-  ui.hint.textContent = "اضغط وتكلم بالسعودي — تقدر تقاطع المساعد في أي وقت";
   renderStatus();
 }
 
-ui.mic.addEventListener("click", async () => {
-  if (!ws) {
-    try {
-      await startCall();
-    } catch (error) {
-      notice(`تعذر الاتصال: ${error.message}`);
-    }
-  } else if (audio?.capture) {
-    setMic(!micOn);
+async function begin() {
+  if (ws) return;
+  try {
+    await startCall();
+  } catch (error) {
+    notice(`تعذر الاتصال: ${error.message}`);
   }
-});
+}
 
-ui.hangup.addEventListener("click", () => {
-  ws?.close();
-  notice("");
-});
-
-ui.composer.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const text = ui.text.value.trim();
-  if (!text) return;
-  ui.text.value = "";
+async function sendText(text) {
   try {
     if (!ws) await startCall();
     await ready;
@@ -331,6 +382,35 @@ ui.composer.addEventListener("submit", async (event) => {
   } catch (error) {
     notice(`تعذر الإرسال: ${error.message}`);
   }
+}
+
+ui.mic.addEventListener("click", () => {
+  if (!ws) begin();
+  else if (audio?.capture) setMic(!micOn);
 });
+
+ui.hangup.addEventListener("click", () => {
+  endedByUser = true;
+  ws?.close();
+});
+
+ui.composer.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = ui.text.value.trim();
+  if (!text) return;
+  ui.text.value = "";
+  sendText(text);
+});
+
+for (const button of document.querySelectorAll("[data-say]")) {
+  button.addEventListener("click", () => sendText(button.dataset.say));
+}
+
+for (const button of document.querySelectorAll("[data-start]")) {
+  button.addEventListener("click", () => {
+    ui.console.scrollIntoView({ behavior: "smooth", block: "center" });
+    begin();
+  });
+}
 
 renderStatus();

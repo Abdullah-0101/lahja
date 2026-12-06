@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="لهجة">
+  <path fill="#0b4d3b" d="M18 6h28a14 14 0 0 1 14 14v14a14 14 0 0 1-14 14H31l-12.5 10.5V47.4A14 14 0 0 1 4 34V20A14 14 0 0 1 18 6z"/>
+  <g fill="none" stroke="#f3dfb6" stroke-width="4.6" stroke-linecap="round">
+    <path d="M18 21.5v7"/>
+    <path d="M25 19.5v14.5"/>
+    <path d="M32 18v20"/>
+    <path d="M39 19.5v14.5"/>
+    <path d="M46 21.5v7"/>
+  </g>
+</svg>

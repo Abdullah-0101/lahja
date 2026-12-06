@@ -19,13 +19,22 @@ class Settings(BaseSettings):
     # Providers
     stt_provider: Literal["azure", "deepgram", "whisper"] = "azure"
     tts_provider: Literal["azure", "elevenlabs"] = "azure"
-    llm_provider: Literal["anthropic"] = "anthropic"
+    llm_provider: Literal["anthropic", "ollama"] = "anthropic"
 
     # Anthropic
     anthropic_api_key: SecretStr | None = None
     llm_model: str = "claude-opus-5-5"
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     llm_max_tokens: int = 4096
+
+    # Ollama (local, free): any model with the "tools" capability
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "gemma4:12b"
+    ollama_num_ctx: int = 16_384
+    # Without thinking, a 12B local model skips the read-back-then-confirm protocol and
+    # invents booking confirmations; with it, replies start ~3 s later.
+    ollama_think: bool = True
+    ollama_keep_alive: str = "30m"
 
     # Azure Speech (STT + TTS)
     azure_speech_key: SecretStr | None = None
@@ -65,6 +74,13 @@ class Settings(BaseSettings):
 
     host: str = "127.0.0.1"
     port: int = 8000
+
+    @property
+    def llm_label(self) -> str:
+        """The model actually in use, for reports and logs."""
+        if self.llm_provider == "ollama":
+            return f"ollama/{self.ollama_model}"
+        return self.llm_model
 
     @property
     def tz(self) -> ZoneInfo:

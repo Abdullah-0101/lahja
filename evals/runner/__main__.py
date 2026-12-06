@@ -100,8 +100,8 @@ async def main(argv: Sequence[str] | None = None) -> int:
     meta = {
         "started": started,
         "duration_s": time.perf_counter() - clock,
-        "model": settings.llm_model,
-        "effort": settings.llm_effort,
+        "model": settings.llm_label,
+        "effort": settings.llm_effort if settings.llm_provider == "anthropic" else "n/a",
         "stt": settings.stt_provider if audio else "-",
         "tts": settings.tts_provider if audio else "-",
     }
