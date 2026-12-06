@@ -8,7 +8,7 @@ from lahja.booking import catalog
 from lahja.normalization.dates import WEEKDAY_NAMES_EN, weekday_ar
 from lahja.normalization.hijri import format_hijri
 
-GREETING = "هلا والله، معك المساعد الصوتي لعيادات ابتسامة الرياض. كيف أقدر أخدمك؟"
+GREETING = "هلا والله، معك المساعد الصوتي لعيادات مكة. كيف أقدر أخدمك؟"
 
 _WEEKDAY_ORDER = (6, 0, 1, 2, 3, 5)  # Sun..Thu, Sat
 

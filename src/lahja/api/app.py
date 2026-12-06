@@ -12,6 +12,8 @@ from typing import Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 from lahja.config import get_settings
 from lahja.pipeline.session import VoiceSession
@@ -105,4 +107,13 @@ async def voice(ws: WebSocket) -> None:
         await session.close()
 
 
-app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+class WebFiles(StaticFiles):
+    """The web UI, revalidated on every load so a browser never mixes old and new files."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.mount("/", WebFiles(directory=WEB_DIR, html=True), name="web")

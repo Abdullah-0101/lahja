@@ -10,8 +10,8 @@ from datetime import time
 
 from lahja.normalization.text import normalize_arabic
 
-CLINIC_NAME_AR = "عيادات ابتسامة الرياض"
-CLINIC_NAME_EN = "Riyadh Smile Dental Clinics"
+CLINIC_NAME_AR = "عيادات مكة"
+CLINIC_NAME_EN = "Makkah Clinics"
 
 SLOT_MINUTES = 30
 # Split shift, common in Saudi clinics. Friday (weekday 4) is closed.

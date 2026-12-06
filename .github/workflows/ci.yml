@@ -39,7 +39,8 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen
       # With the API key secret configured, re-run the text-mode evals on main (and on
-      # demand); otherwise gate on the committed report.
+      # demand); otherwise gate on the committed report, and skip with a warning when
+      # there is none yet (a fresh clone has no Claude report to compare against).
       - name: Run text-mode evals
         if: env.ANTHROPIC_API_KEY != '' && github.event_name != 'pull_request'
         run: uv run python -m evals.runner --mode text --out evals/reports/ci
@@ -47,6 +48,10 @@ jobs:
         run: |
           RESULTS=evals/reports/ci/results.json
           [ -f "$RESULTS" ] || RESULTS=evals/reports/latest/results.json
+          if [ ! -f "$RESULTS" ]; then
+            echo "::warning title=Eval gate skipped::No eval report yet. Add the ANTHROPIC_API_KEY secret or commit evals/reports/latest from 'make eval'."
+            exit 0
+          fi
           uv run python -m evals.runner.check --results "$RESULTS" --min-success "$MIN_SUCCESS"
       - uses: actions/upload-artifact@v4
         if: always()
