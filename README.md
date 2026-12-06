@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/LLM-Claude%20%7C%20Ollama-0b4d3b" alt="LLM: Claude or Ollama">
   <img src="https://img.shields.io/badge/speech-Azure%20ar--SA-0b4d3b" alt="Speech: Azure ar-SA">
   <img src="https://img.shields.io/badge/evals-78%20scenarios-c99a5b" alt="78 eval scenarios">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b4d3b" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -181,3 +182,7 @@ docs/        architecture · evaluation · demo script · images
 - **Confirmations by SMS or WhatsApp** after booking, with a reschedule link.
 - **Evaluation:** recorded human speech, LLM-judged tone and politeness, and latency tracking over time in CI.
 - **Speculative LLM start** on stable partial transcripts, to trim endpointing latency further.
+
+## License
+
+[MIT](LICENSE) © 2026 Abdullah Alsalem. The clinic, doctors and appointments in this repository are synthetic.

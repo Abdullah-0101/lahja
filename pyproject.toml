@@ -2,6 +2,8 @@
 name = "lahja"
 version = "0.1.0"
 description = "Real-time Saudi Arabic voice agent that books dental appointments."
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Abdullah Alsalem", email = "abdullah.alsalem@mawhub.io" }
 ]
